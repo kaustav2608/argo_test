@@ -6,21 +6,26 @@ pipeline {
         jdk 'JDK17'
     }
 
+    environment {
+        REGISTRY = "kaustav26"
+        IMAGE_NAME = "intel123"
+    }
 
     stages {
-        stage('Git Checkout') {
+
+        stage('Checkout Code') {
             steps {
-                git branch: 'gh-pages', url: 'https://github.com/kaustav2608/beginner-html-site-styled.git'
+                git branch: 'gh-pages', url: 'https://github.com/kaustav2608/argo_test.git'
             }
         }
 
-        stage('Build & Tag Docker Image') {
+        stage('Build Docker Image with Tag') {
             steps {
                 script {
-                    withDockerRegistry(credentialsId: 'docker-cred', toolName: 'Docker') {
-                        // If Dockerfile is in root, remove -f docker/Dockerfile
-                        sh "docker build -t kaustav26/intel123:latest ."
-                    }
+                    COMMIT_ID = sh(script: "git rev-parse --short HEAD", returnStdout: true).trim()
+                    IMAGE_TAG = "${REGISTRY}/${IMAGE_NAME}:${COMMIT_ID}"
+                    echo "Building image: ${IMAGE_TAG}"
+                    sh "docker build -t ${IMAGE_TAG} ."
                 }
             }
         }
@@ -28,28 +33,20 @@ pipeline {
         stage('Push Docker Image') {
             steps {
                 script {
-                    withDockerRegistry(credentialsId: 'docker-cred', toolName: 'Docker') {
-                        sh "docker push kaustav26/intel123:latest"
+                    withDockerRegistry(credentialsId: 'docker-cred') {
+                        sh "docker push ${IMAGE_TAG}"
                     }
                 }
             }
         }
+    }
 
-        stage('Kubernetes Deploy') {
-            steps {
-                withKubeConfig(
-                    caCertificate: '', 
-                    clusterName: '', 
-                    contextName: '', 
-                    credentialsId: 'k8-cred', 
-                    namespace: 'webapps', 
-                    restrictKubeConfigAccess: false, 
-                    serverUrl: 'https://10.0.1.110:6443' // replace with actual master IP/DNS
-                ) {
-                    sh "kubectl apply -f deployment.yaml"
-                    sh "kubectl get svc -n webapps"
-                }
-            }
+    post {
+        success {
+            echo "Image pushed successfully: ${IMAGE_TAG}"
+        }
+        failure {
+            echo "Build/Push failed. Check logs."
         }
     }
 }
