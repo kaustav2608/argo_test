@@ -7,7 +7,7 @@ pipeline {
     }
 
     environment {
-        REGISTRY = "kaustav26"
+        REGISTRY = "kaustav264"
         IMAGE_NAME = "intel123"
     }
 
