@@ -4,6 +4,6 @@ WORKDIR /app
 
 COPY *.html /usr/share/nginx/html
 
-EXPOSE 8080
+EXPOSE 8032
 
 CMD ["nginx", "-g", "daemon off;"]
